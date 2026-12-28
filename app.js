@@ -4,6 +4,22 @@ const main = document.querySelector('main'), PRE = 'london-';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lade = (k, d) => { try { return JSON.parse(localStorage.getItem(PRE + k)) ?? d; } catch { return d; } };
 const zufall = a => a[Math.floor(Math.random() * a.length)];
+/* Eigene Icons, ein Strichstil: 64er-Raster, Linie 3, eine gefüllte Fläche als Akzent */
+const HERZ = 'M0 7C-6 2.5-8-.5-8-3.5A4.2 4.2 0 0 1 0-5.5 4.2 4.2 0 0 1 8-3.5C8-.5 6 2.5 0 7z';
+const herz = (x, y, g = 1, k = 'f', d = 0) => `<path class="${k}" transform="translate(${x} ${y}) rotate(${d}) scale(${g})" d="${HERZ}"/>`;
+const ICONS = {
+  // Kerze mit Herz im Schein
+  abend: `<path class="z" d="M23 32h18v22H23z"/><path d="M23 54V35c0-2 1.5-3 3-3h12c1.5 0 3 1 3 3v19M14 54h36M32 32v-5M23 38c3 0 3 6 6 6s3-6 6-6 3 3 6 3"/><path class="f" d="M32 27c-4.5 0-7-3-7-6.5 0-5 5-7.5 7-14.5 2 7 7 9.5 7 14.5 0 3.5-2.5 6.5-7 6.5z"/><path d="M14 20l-5-2M50 20l5-2M17 9l-3-4M47 9l3-4"/>`,
+  // Zwei Karten, die vordere mit Herz
+  karten: `<rect class="z" x="11" y="13" width="27" height="38" rx="5" transform="rotate(-13 24 32)"/><rect x="26" y="13" width="28" height="40" rx="5" fill="#4a101d" transform="rotate(9 40 33)"/>${herz(40, 33.5, 1.05, 'f', 9)}`,
+  // Zwei verschlungene Ringe mit Herz
+  galerie: `<circle class="z" cx="23" cy="39" r="15"/><circle cx="41" cy="39" r="15"/>${herz(32, 13, 1.05)}`,
+  // Würfel mit Herzen als Augen
+  wuerfel: `<rect class="z" x="12" y="12" width="40" height="40" rx="10" transform="rotate(-10 32 32)"/>${herz(20.5, 24.5, .62, 'f', -10)}${herz(32, 32.5, .62, 'f', -10)}${herz(43.5, 40.5, .62, 'f', -10)}`,
+  // Zwei Herzen, die Schnittmenge ist gefüllt
+  abgleich: `<defs><clipPath id="hz"><path transform="translate(24 33) scale(2.3)" d="${HERZ}"/></clipPath></defs><g clip-path="url(#hz)">${herz(41, 33, 2.3)}</g><path transform="translate(24 33) scale(2.3)" vector-effect="non-scaling-stroke" d="${HERZ}"/><path transform="translate(41 33) scale(2.3)" vector-effect="non-scaling-stroke" d="${HERZ}"/>`
+};
+const icon = n => `<svg class="icon" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 const LEER = { p: null, erg: null, fav: [], war: [], weg: [], filter: {}, hitze: 1, ort: false };
 let D = lade('inhalt', null), S = { ...LEER, ...lade('stand', {}) };
 let G = null, W = null, Q = null, B = null, uhr = null, toastT, wach = null;
@@ -16,7 +32,7 @@ function toast(t) {
   const e = document.querySelector('#toast'); e.textContent = t; e.hidden = false;
   clearTimeout(toastT); toastT = setTimeout(() => { e.hidden = true; }, 3500);
 }
-function zeige(html, farbe = 'rot', neu = true) {
+function zeige(html, farbe = 'f-abend', neu = true) {
   uhrStopp(); main.className = farbe; main.innerHTML = html;
   if (neu) { scrollTo(0, 0); const h = main.querySelector('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 }
@@ -121,9 +137,9 @@ function weiterKnopf(pri) {
 }
 function spiel(neu = true) {
   const x = G.pfad[G.i], k = G.k, reif = G.n > 5, v = k && erlaubt(k.th, andere(G.dran)) === 'vielleicht';
-  const farbe = G.abend ? 'rot' : 'blau';
+  const farbe = G.abend ? 'f-abend' : 'f-karten';
   zeige(`${kopf(G.i > 0 ? '<button class="leise" data-a="runter">Einen Schritt zurück</button>' : '', 'start', 'Aufhören')}${linie()}
-    <div><h1>${esc(stufe(x.st).name)}</h1><p class="mute">${esc(stufe(x.st).info)}</p></div>
+    <div class="titel">${icon(G.abend ? 'abend' : 'karten')}<div><h1>${esc(stufe(x.st).name)}</h1><p class="mute">${esc(stufe(x.st).info)}</p></div></div>
     ${k ? `<section class="karte"><p class="dran">${esc(S.p[G.dran])} ist dran</p><p class="text">${text(k.t, G.dran)}</p>
       ${v ? '<p class="hinweis">Vielleicht-Thema: fragt euch kurz, ob es heute passt.</p>' : ''}${uhrHtml(k.sek)}</section>`
       : '<section class="karte"><p class="text">Hier passt gerade keine Karte zu euren Wünschen.</p></section>'}
@@ -164,12 +180,12 @@ function wurf() {
 function wuerfelSeite(neu = false) {
   const r = W.r, w = D.wuerfel, feld = (n, t) => `<div class="w"><small>${n}</small><b>${esc(t ?? '?')}</b></div>`;
   zeige(`${kopf('DeviceMotionEvent' in window ? `<button class="leise" data-a="schuetteln">Schütteln: ${W.motion ? 'an' : 'aus'}</button>` : '')}
-    <h1>${esc(D.titel.wuerfel.name)}</h1>
+    <div class="titel">${icon('wuerfel')}<h1>${esc(D.titel.wuerfel.name)}</h1></div>
     <div class="chips">${w.hitze.map((h, i) => chip('hitze', i + 1, S.hitze === i + 1, h)).join('')}${chip('ort', '', S.ort, 'Mit Ort')}</div>
     <p class="karte" style="padding:16px 20px"><span class="dran">${esc(S.p[W.dran])} ist dran</span><span class="mute">${esc(S.p[andere(W.dran)])} genießt.</span></p>
     <div class="wuerfel">${feld('Was', r?.a)}${feld('Wo', r?.z)}${feld('Wie lange', r && zeit(r.d))}${S.ort ? feld('An welchem Ort', r?.o) : ''}</div>
     ${r?.v ? '<p class="hinweis">Vielleicht-Thema: fragt euch kurz, ob es heute passt.</p>' : ''}${r ? uhrHtml(r.d) : ''}
-    <div class="unten">${r ? '<button class="btn" data-a="nochmal">Passt nicht, neu würfeln</button>' : ''}<button class="btn pri" data-a="wuerfeln">${r ? 'Weitergeben und würfeln' : 'Würfeln'}</button></div>`, 'gelb', neu);
+    <div class="unten">${r ? '<button class="btn" data-a="nochmal">Passt nicht, neu würfeln</button>' : ''}<button class="btn pri" data-a="wuerfeln">${r ? 'Weitergeben und würfeln' : 'Würfeln'}</button></div>`, 'f-wuerfel', neu);
 }
 function rollen() {
   if (W.rollt) return; W.rollt = true; W.r = wurf(); if (!W.r) { W.rollt = false; return toast('Dafür passt gerade keine Kombination.'); }
@@ -189,9 +205,9 @@ function frage(neu = true) {
   const g = Q.g, offen = D.themen.filter(t => !Q[g][t.id]).length;
   zeige(`${kopf('', 'start', 'Abbrechen')}<div><h1>${esc(S.p[g])}, was magst du?</h1><p class="mute">Nur du schaust jetzt aufs Handy. Einzelne Antworten werden nicht gespeichert.</p></div>
     <div class="liste">${D.themen.map(t => `<div class="zeile"><h2>${esc(t.name)}</h2>${t.info ? `<p class="mute">${esc(t.info)}</p>` : ''}<div class="wahl">${[['ja', 'Ja'], ['vielleicht', 'Vielleicht'], ['nein', 'Nein']].map(([k, n]) => chip('antwort', t.id + ':' + k, Q[g][t.id] === k, n)).join('')}</div></div>`).join('')}</div>
-    <div class="unten"><button class="btn pri" data-a="fragefertig"${offen ? ' disabled' : ''}>${offen ? `Noch ${offen} offen` : 'Fertig'}</button></div>`, 'gruen', neu);
+    <div class="unten"><button class="btn pri" data-a="fragefertig"${offen ? ' disabled' : ''}>${offen ? `Noch ${offen} offen` : 'Fertig'}</button></div>`, 'f-abgleich', neu);
 }
-const uebergabe = () => zeige(`${kopf('', 'start', 'Abbrechen')}<div class="unten" style="margin-block:auto"><h1>Gib das Handy an ${esc(S.p[Q.g])}</h1><p class="mute">Die andere Person schaut weg.</p><button class="btn pri" data-a="fragen">Ich bin ${esc(S.p[Q.g])}</button></div>`, 'gruen');
+const uebergabe = () => zeige(`${kopf('', 'start', 'Abbrechen')}<div class="unten" style="margin-block:auto"><h1>Gib das Handy an ${esc(S.p[Q.g])}</h1><p class="mute">Die andere Person schaut weg.</p><button class="btn pri" data-a="fragen">Ich bin ${esc(S.p[Q.g])}</button></div>`, 'f-abgleich');
 
 /* ---------- Aktionen ---------- */
 const A = {
@@ -199,9 +215,9 @@ const A = {
     G = W = Q = null; wach?.release?.().catch(() => { });
     if (!D) return zeige(`<div style="margin-block:auto;display:flex;flex-direction:column;gap:18px"><h1>London</h1><p>Die App ist noch leer. Lade deine Inhaltsdatei, sie bleibt nur auf diesem Gerät.</p>${dateiKnopf('Inhaltsdatei auswählen')}<p class="mute">Auf dem iPhone zuerst über „Teilen“ zum Home-Bildschirm hinzufügen und die Datei dann dort laden.</p></div>`);
     if (!S.p) return A.namen();
-    const h = (a, f, t) => `<button class="halt ${f}" data-a="${a}"><i></i><span><b>${esc(t.name)}</b><span>${esc(t.info)}</span></span></button>`;
+    const h = (a, i, t) => `<button class="spiel f-${i}${i === 'abend' ? ' gross' : ''}" data-a="${a}">${icon(i)}<span><b>${esc(t.name)}</b><span>${esc(t.info)}</span></span></button>`;
     zeige(`<div class="top"><h1>London</h1><button class="leise" data-a="mehr">Einstellungen</button></div>
-      <div class="plan">${h('abend', 'rot', D.titel.abend)}${h('karten', 'blau', D.titel.karten)}${h('galerieStart', 'blau', D.titel.galerie)}${h('wuerfelStart', 'gelb', D.titel.wuerfel)}${h('abgleich', 'gruen', { name: 'Wunsch-Abgleich', info: S.erg ? 'Ansehen oder neu machen' : 'Noch offen, am besten zuerst' })}</div>
+      <div class="plan">${h('abend', 'abend', D.titel.abend)}${h('karten', 'karten', D.titel.karten)}${h('galerieStart', 'galerie', D.titel.galerie)}${h('wuerfelStart', 'wuerfel', D.titel.wuerfel)}${h('abgleich', 'abgleich', { name: 'Wunsch-Abgleich', info: S.erg ? 'Ansehen oder neu machen' : 'Noch offen, am besten zuerst' })}</div>
       ${S.erg ? '' : '<p class="hinweis">Solange der Abgleich fehlt, bleiben alle Karten zu besonderen Themen draußen.</p>'}`);
   },
   namen() {
@@ -226,7 +242,7 @@ const A = {
   },
   bereitSeite(neu = true) {
     zeige(`${kopf('', 'bleiben', 'Noch bleiben')}<div class="unten" style="margin-block:auto"><h1>Weiter zu „${esc(schrittName(G.pfad[G.i + 1]))}“?</h1><p class="mute">Es geht erst weiter, wenn ihr beide getippt habt.</p>
-      ${['f', 'm'].map(g => `<button class="btn ${G.ok[g] ? 'pri' : ''}" data-a="jaVon" data-v="${g}" aria-pressed="${!!G.ok[g]}">${esc(S.p[g])}${G.ok[g] ? ' ist bereit' : ': bin bereit'}</button>`).join('')}</div>`, G.abend ? 'rot' : 'blau', neu);
+      ${['f', 'm'].map(g => `<button class="btn ${G.ok[g] ? 'pri' : ''}" data-a="jaVon" data-v="${g}" aria-pressed="${!!G.ok[g]}">${esc(S.p[g])}${G.ok[g] ? ' ist bereit' : ': bin bereit'}</button>`).join('')}</div>`, G.abend ? 'f-abend' : 'f-karten', neu);
   },
   jaVon(v) { G.ok[v] = !G.ok[v]; if (G.ok.f && G.ok.m) schritt(G.i + 1); else A.bereitSeite(false); },
   bleiben() { G.pfad[G.i].gal ? A.galerie() : spiel(); },
@@ -239,13 +255,13 @@ const A = {
   galerie(neu = true, offen = false) {
     const x = D.galerie.find(y => y.nr === B), an = l => x && S[l].includes(x.nr);
     zeige(`${G ? kopf(`<button class="leise" data-a="runter">Einen Schritt zurück</button>`, 'start', 'Aufhören') + linie() : kopf('<button class="leise" data-a="alle">Alle ansehen</button>')}
-      ${x ? `<section class="karte"><h1>${esc(x.name)}</h1><p class="merk">${D.filter.map(f => esc(f.werte[x[f.feld]])).join(' · ')}</p><p>${esc(x.text)}</p>
+      ${x ? `<section class="karte"><div class="titel">${icon('galerie')}<h1>${esc(x.name)}</h1></div><p class="merk">${D.filter.map(f => esc(f.werte[x[f.feld]])).join(' · ')}</p><p>${esc(x.text)}</p>
         ${x.risiko ? `<p class="hinweis">${esc(x.risiko)}</p>` : ''}
         ${D.bildUrl ? `<a class="btn" href="${esc(D.bildUrl.replace('{nr}', x.nr))}" target="_blank" rel="noopener noreferrer">Bild ansehen</a>` : ''}
         <div class="chips">${chip('merken', 'fav', an('fav'), 'Favorit')}${chip('merken', 'war', an('war'), 'Schon probiert')}${chip('merken', 'weg', an('weg'), an('weg') ? 'Ausgeblendet' : 'Nie wieder zeigen')}</div></section>`
         : '<section class="karte"><h1>Nichts gefunden</h1><p>Mit diesen Filtern bleibt nichts übrig. Nimm einen heraus.</p></section>'}
       ${filterHtml(offen || !x)}
-      <div class="unten"><button class="btn pri" data-a="zufall"${auswahl().length ? '' : ' disabled'}>Zufällig wählen</button>${G ? weiterKnopf(false) : ''}</div>`, G ? 'rot' : 'blau', neu);
+      <div class="unten"><button class="btn pri" data-a="zufall"${auswahl().length ? '' : ' disabled'}>Zufällig wählen</button>${G ? weiterKnopf(false) : ''}</div>`, G ? 'f-abend' : 'f-galerie', neu);
   },
   zufall() { naechstes(); A.galerie(); },
   merken(l) {
@@ -260,7 +276,7 @@ const A = {
   alle() {
     const L = auswahl();
     zeige(`${kopf('', 'galerieZurueck')}<div><h1>${esc(D.titel.galerie.name)}</h1><p class="mute">${L.length} passend zu deinen Filtern</p></div>
-      <div class="liste">${L.map(x => `<button class="zeile" data-a="oeffne" data-v="${x.nr}"><b>${esc(x.name)}</b>${S.fav.includes(x.nr) ? ' · Favorit' : ''}${S.war.includes(x.nr) ? ' · probiert' : ''}<br><span class="mute">${D.filter.map(f => esc(f.werte[x[f.feld]])).join(' · ')}</span></button>`).join('')}</div>`, 'blau');
+      <div class="liste">${L.map(x => `<button class="zeile" data-a="oeffne" data-v="${x.nr}"><b>${esc(x.name)}</b>${S.fav.includes(x.nr) ? ' · Favorit' : ''}${S.war.includes(x.nr) ? ' · probiert' : ''}<br><span class="mute">${D.filter.map(f => esc(f.werte[x[f.feld]])).join(' · ')}</span></button>`).join('')}</div>`, 'f-galerie');
   },
   galerieZurueck() { A.galerie(); },
   oeffne(v) { B = Number(v); A.galerie(); },
@@ -280,9 +296,9 @@ const A = {
     if (!S.erg) return A.abgleichNeu();
     const L = w => D.themen.filter(t => S.erg[t.id] === w).map(t => `<p class="zeile">${esc(t.name)}</p>`).join('');
     const ja = L('ja'), v = L('vielleicht');
-    zeige(`${kopf()}<h1>Das passt bei euch</h1>${ja ? `<section class="karte"><h2>Beide Ja</h2><div class="liste">${ja}</div></section>` : ''}${v ? `<section class="karte"><h2>Vielleicht</h2><p class="mute">Kommt vor, mit kurzer Rückfrage.</p><div class="liste">${v}</div></section>` : ''}
+    zeige(`${kopf()}<div class="titel">${icon('abgleich')}<h1>Das passt bei euch</h1></div>${ja ? `<section class="karte"><h2>Beide Ja</h2><div class="liste">${ja}</div></section>` : ''}${v ? `<section class="karte"><h2>Vielleicht</h2><p class="mute">Kommt vor, mit kurzer Rückfrage.</p><div class="liste">${v}</div></section>` : ''}
       ${ja || v ? '' : '<p>Diesmal gibt es keine gemeinsamen Themen. Die Spiele laufen trotzdem mit den übrigen Karten.</p>'}<p class="mute">Alles andere kommt in keinem Spiel vor.</p>
-      <div class="unten"><button class="btn" data-a="abgleichNeu">Abgleich neu machen</button></div>`, 'gruen');
+      <div class="unten"><button class="btn" data-a="abgleichNeu">Abgleich neu machen</button></div>`, 'f-abgleich');
   },
   abgleichNeu() { Q = { g: 'f', f: {}, m: {} }; uebergabe(); },
   fragen() { frage(); },
