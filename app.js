@@ -11,7 +11,7 @@ const ICONS = {
   // Kerze mit Herz im Schein
   abend: `<path class="z" d="M23 32h18v22H23z"/><path d="M23 54V35c0-2 1.5-3 3-3h12c1.5 0 3 1 3 3v19M14 54h36M32 32v-5M23 38c3 0 3 6 6 6s3-6 6-6 3 3 6 3"/><path class="f" d="M32 27c-4.5 0-7-3-7-6.5 0-5 5-7.5 7-14.5 2 7 7 9.5 7 14.5 0 3.5-2.5 6.5-7 6.5z"/><path d="M14 20l-5-2M50 20l5-2M17 9l-3-4M47 9l3-4"/>`,
   // Zwei Karten, die vordere mit Herz
-  karten: `<rect class="z" x="11" y="13" width="27" height="38" rx="5" transform="rotate(-13 24 32)"/><rect x="26" y="13" width="28" height="40" rx="5" fill="#4a101d" transform="rotate(9 40 33)"/>${herz(40, 33.5, 1.05, 'f', 9)}`,
+  karten: `<rect class="z" x="11" y="13" width="27" height="38" rx="5" transform="rotate(-13 24 32)"/><rect x="26" y="13" width="28" height="40" rx="5" style="fill:var(--kachel,#4a101d)" transform="rotate(9 40 33)"/>${herz(40, 33.5, 1.05, 'f', 9)}`,
   // Zwei verschlungene Ringe mit Herz
   galerie: `<circle class="z" cx="23" cy="39" r="15"/><circle cx="41" cy="39" r="15"/>${herz(32, 13, 1.05)}`,
   // Würfel mit Herzen als Augen
@@ -140,14 +140,15 @@ function weiterKnopf(pri) {
   return n ? `<button class="btn ${pri ? 'pri' : ''}" data-a="hoch">${n.st && !G.pfad[G.i].gal ? 'Gleich zu' : 'Weiter zu'} „${esc(schrittName(n))}“</button>` : `<button class="btn ${pri ? 'pri' : ''}" data-a="fertig">Beenden</button>`;
 }
 function spiel(neu = true) {
-  const x = G.pfad[G.i], k = G.k, reif = !steigt() && G.n >= PRO_STUFE(), rest = PRO_STUFE() - G.n + 1, v = k && erlaubt(k.th, andere(G.dran)) === 'vielleicht';
+  const x = G.pfad[G.i], k = G.k, reif = !steigt() && G.n >= PRO_STUFE(), max = PRO_STUFE(), nr = Math.min(G.n, max), v = k && erlaubt(k.th, andere(G.dran)) === 'vielleicht';
   const farbe = G.abend ? 'f-abend' : 'f-karten';
   zeige(`${kopf(G.i > 0 ? '<button class="leise" data-a="runter">Einen Schritt zurück</button>' : '', 'start', 'Aufhören')}${linie()}
+    ${steigt() && k ? `<div class="balken"><p><span>Karte ${nr} von ${max}</span><span>dann „${esc(schrittName(G.pfad[G.i + 1]))}“</span></p><div><i style="--von:${(nr - 1) / max};--bis:${nr / max}"></i></div></div>` : ''}
     <div class="titel">${icon(G.abend ? 'abend' : 'karten')}<div><h1>${esc(stufe(x.st).name)}</h1><p class="mute">${esc(stufe(x.st).info)}</p></div></div>
     ${k ? `<section class="karte"><p class="dran">${esc(S.p[G.dran])} ist dran</p><p class="text">${text(k.t, G.dran)}</p>
       ${v ? '<p class="hinweis">Vielleicht-Thema: fragt euch kurz, ob es heute passt.</p>' : ''}${uhrHtml(k.sek)}</section>`
       : '<section class="karte"><p class="text">Hier passt gerade keine Karte zu euren Wünschen.</p></section>'}
-    <div class="unten">${k ? '<div class="zwei"><button class="btn" data-a="skip">Überspringen</button><button class="btn ' + (reif ? '' : 'pri') + '" data-a="weiter">Nächste Karte</button></div>' : ''}${weiterKnopf(reif || !k)}${steigt() && k ? `<p class="mute" style="text-align:center">${rest > 1 ? `Noch ${rest} Karten` : 'Letzte Karte'} bis „${esc(schrittName(G.pfad[G.i + 1]))}“</p>` : ''}</div>`, farbe, neu);
+    <div class="unten">${k ? '<div class="zwei"><button class="btn" data-a="skip">Überspringen</button><button class="btn ' + (reif ? '' : 'pri') + '" data-a="weiter">Nächste Karte</button></div>' : ''}${weiterKnopf(reif || !k)}</div>`, farbe, neu);
 }
 
 /* ---------- Galerie ---------- */
@@ -219,9 +220,9 @@ const A = {
     G = W = Q = null; wach?.release?.().catch(() => { });
     if (!D) return zeige(`<div style="margin-block:auto;display:flex;flex-direction:column;gap:18px"><h1>London</h1><p>Die App ist noch leer. Lade deine Inhaltsdatei, sie bleibt nur auf diesem Gerät.</p>${dateiKnopf('Inhaltsdatei auswählen')}<p class="mute">Auf dem iPhone zuerst über „Teilen“ zum Home-Bildschirm hinzufügen und die Datei dann dort laden.</p></div>`);
     if (!S.p) return A.namen();
-    const h = (a, i, t) => `<button class="spiel f-${i}${i === 'abend' ? ' gross' : ''}" data-a="${a}">${icon(i)}<span><b>${esc(t.name)}</b><span>${esc(t.info)}</span></span></button>`;
+    const h = (a, i, t) => `<button class="spiel f-${i}${i === 'karten' ? ' gross' : ''}" data-a="${a}">${icon(i)}<span><b>${esc(t.name)}</b><span>${esc(t.info)}</span></span></button>`;
     zeige(`<div class="top"><h1>London</h1><button class="leise" data-a="mehr">Einstellungen</button></div>
-      <div class="plan">${h('abend', 'abend', D.titel.abend)}${h('karten', 'karten', D.titel.karten)}${h('galerieStart', 'galerie', D.titel.galerie)}${h('wuerfelStart', 'wuerfel', D.titel.wuerfel)}${h('abgleich', 'abgleich', { name: 'Wunsch-Abgleich', info: S.erg ? 'Ansehen oder neu machen' : 'Noch offen, am besten zuerst' })}</div>
+      <div class="plan">${h('karten', 'karten', D.titel.karten)}${h('abend', 'abend', D.titel.abend)}${h('galerieStart', 'galerie', D.titel.galerie)}${h('wuerfelStart', 'wuerfel', D.titel.wuerfel)}${h('abgleich', 'abgleich', { name: 'Wunsch-Abgleich', info: S.erg ? 'Ansehen oder neu machen' : 'Noch offen, am besten zuerst' })}</div>
       ${S.erg ? '' : '<p class="hinweis">Solange der Abgleich fehlt, bleiben alle Karten zu besonderen Themen draußen.</p>'}`);
   },
   namen() {
@@ -238,12 +239,18 @@ const A = {
   abend() { spielStart(true); },
   karten() { spielStart(false); },
   weiter() {
-    if (steigt() && G.n >= PRO_STUFE()) { A.hoch(); return toast(`Jetzt: ${schrittName(G.pfad[G.i])}`); }
+    if (steigt() && G.n >= PRO_STUFE()) { A.hochJa(); return toast(`Jetzt: ${schrittName(G.pfad[G.i])}`); }
     G.dran = andere(G.dran); G.n++; ziehen(); spiel();
   },
   skip() { ziehen(); spiel(); },
   runter() { schritt(G.i - 1); },
-  hoch() { if (!G.pfad[G.i].gal) G.dran = andere(G.dran); schritt(G.i + 1); },
+  hoch() {
+    const n = esc(schrittName(G.pfad[G.i + 1]));
+    zeige(`<div class="unten" style="margin-block:auto"><h1>Sicher, dass ihr weitergehen wollt?</h1><p class="mute">Als Nächstes kommt „${n}“.</p>
+      <button class="btn pri" data-a="hochJa">Ja, weiter</button><button class="btn" data-a="bleiben">Noch bleiben</button></div>`, G.abend ? 'f-abend' : 'f-karten');
+  },
+  bleiben() { G.pfad[G.i].gal ? A.galerie() : spiel(); },
+  hochJa() { if (!G.pfad[G.i].gal) G.dran = andere(G.dran); schritt(G.i + 1); },
   fertig() {
     const galerie = !G.abend;
     zeige(`<div class="unten" style="margin-block:auto"><h1>${G.abend ? 'Schön war’s.' : 'Ihr seid am Ende der Linie.'}</h1><p class="mute">${G.abend ? 'Licht aus, Handy weg.' : 'Weiter geht es, wohin ihr wollt.'}</p>

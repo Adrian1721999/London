@@ -41,14 +41,14 @@ main{max-width:560px;margin:0 auto;min-height:100dvh;padding:calc(var(--sat) + 1
 .zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .f-abend{--l:#ff6b74}.f-karten{--l:#ff9c93}.f-galerie{--l:#ff86a8}.f-wuerfel{--l:#f6bf7c}.f-abgleich{--l:#ffc2bd}
 
-/* Startseite: der Abend groß, darunter die einzelnen Spiele */
+/* Startseite: das erste Spiel groß, darunter die einzelnen Spiele */
 .plan{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .spiel{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:14px;min-height:196px}
 .spiel b{display:block;font:italic 600 23px/1.12 var(--serif);overflow-wrap:anywhere;hyphens:auto}
 .spiel span span{display:block;color:var(--mute);font-size:15px;line-height:1.3;margin-top:5px}
 .spiel>span{margin-top:auto}
 .spiel:active{background:var(--hoch)}
-.spiel.gross{grid-column:1/-1;background:#d3273f;border-color:#ee5a68;flex-direction:row;align-items:center;gap:18px;min-height:150px;padding:20px}
+.spiel.gross{--kachel:#d3273f;grid-column:1/-1;background:#d3273f;border-color:#ee5a68;flex-direction:row;align-items:center;gap:18px;min-height:150px;padding:20px}
 .spiel.gross>span{margin:0}
 .spiel.gross b{font-size:31px}
 .spiel.gross span span{color:#fff0e8;font-size:16px}
@@ -73,6 +73,11 @@ main{max-width:560px;margin:0 auto;min-height:100dvh;padding:calc(var(--sat) + 1
 .karte{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:24px;display:flex;flex-direction:column;gap:14px}
 .karte .dran{color:var(--l);font-weight:600;font-size:18px}
 .karte .text{font:500 28px/1.28 var(--serif);text-wrap:pretty}
+.balken p{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#f6cdc6;margin-bottom:7px}
+.balken div{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+.balken i{display:block;height:100%;border-radius:6px;background:var(--l);transform-origin:left;transform:scaleX(var(--bis));animation:voll .5s ease-out}
+@keyframes voll{from{transform:scaleX(var(--von))}}
+@media (prefers-reduced-motion:reduce){.balken i{animation:none}}
 .hinweis{border-left:4px solid #f6bf7c;padding-left:12px;font-size:16px;color:var(--ink)}
 .uhr{min-height:54px;border-radius:27px;background:var(--hoch);position:relative;overflow:hidden;text-align:center;font-weight:600;font-variant-numeric:tabular-nums;width:100%}
 .uhr i{position:absolute;inset:0;background:var(--l);opacity:.35;transform-origin:left;transform:scaleX(0)}
