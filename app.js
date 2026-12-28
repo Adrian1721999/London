@@ -88,6 +88,7 @@ function pruefe(d) {
   const falsch = Array.isArray(d.karten) ? d.karten.findIndex(k => !(str(k.t) && ids.includes(k.s) && kennt(k) && [undefined, 'f', 'm'].includes(k.wer))) : 0;
   if (falsch >= 0) return `Karte ${falsch + 1} in der Datei ist fehlerhaft.`;
   if (!ids.every(i => d.karten.some(k => k.s === i))) return 'Mindestens eine Stufe hat keine Karten.';
+  if (d.kartenProStufe !== undefined && !(Number.isInteger(d.kartenProStufe) && d.kartenProStufe > 0)) return '„kartenProStufe“ muss eine ganze Zahl sein.';
   if (!arr(d.abend, a => str(a.name) && (a.galerie === true || arr(a.stufen, i => ids.includes(i))))) return 'In der Datei stimmt etwas bei „abend“ nicht.';
   if (!arr(d.filter, f => str(f.feld) && str(f.name) && f.werte && typeof f.werte === 'object')) return 'In der Datei stimmt etwas bei „filter“ nicht.';
   const g = Array.isArray(d.galerie) ? d.galerie.findIndex(x => !(Number.isInteger(x.nr) && str(x.name) && str(x.text) && d.filter.every(f => f.werte[x[f.feld]]))) : 0;
@@ -131,19 +132,22 @@ function schritt(i) {
   G.i = i; G.n = 1;
   if (G.pfad[i].gal) { B = null; naechstes(); A.galerie(); } else { ziehen(); spiel(); }
 }
+// Nach so vielen Karten geht es von selbst eine Stufe höher (nicht in die Galerie, das tippt ihr an)
+const PRO_STUFE = () => D.kartenProStufe || 6;
+const steigt = () => !!G.pfad[G.i + 1]?.st && !G.pfad[G.i].gal;
 function weiterKnopf(pri) {
   const n = G.pfad[G.i + 1];
-  return n ? `<button class="btn ${pri ? 'pri' : ''}" data-a="bereit">Weiter zu „${esc(schrittName(n))}“</button>` : `<button class="btn ${pri ? 'pri' : ''}" data-a="fertig">Beenden</button>`;
+  return n ? `<button class="btn ${pri ? 'pri' : ''}" data-a="hoch">${n.st && !G.pfad[G.i].gal ? 'Gleich zu' : 'Weiter zu'} „${esc(schrittName(n))}“</button>` : `<button class="btn ${pri ? 'pri' : ''}" data-a="fertig">Beenden</button>`;
 }
 function spiel(neu = true) {
-  const x = G.pfad[G.i], k = G.k, reif = G.n > 5, v = k && erlaubt(k.th, andere(G.dran)) === 'vielleicht';
+  const x = G.pfad[G.i], k = G.k, reif = !steigt() && G.n >= PRO_STUFE(), rest = PRO_STUFE() - G.n + 1, v = k && erlaubt(k.th, andere(G.dran)) === 'vielleicht';
   const farbe = G.abend ? 'f-abend' : 'f-karten';
   zeige(`${kopf(G.i > 0 ? '<button class="leise" data-a="runter">Einen Schritt zurück</button>' : '', 'start', 'Aufhören')}${linie()}
     <div class="titel">${icon(G.abend ? 'abend' : 'karten')}<div><h1>${esc(stufe(x.st).name)}</h1><p class="mute">${esc(stufe(x.st).info)}</p></div></div>
     ${k ? `<section class="karte"><p class="dran">${esc(S.p[G.dran])} ist dran</p><p class="text">${text(k.t, G.dran)}</p>
       ${v ? '<p class="hinweis">Vielleicht-Thema: fragt euch kurz, ob es heute passt.</p>' : ''}${uhrHtml(k.sek)}</section>`
       : '<section class="karte"><p class="text">Hier passt gerade keine Karte zu euren Wünschen.</p></section>'}
-    <div class="unten">${k ? '<div class="zwei"><button class="btn" data-a="skip">Überspringen</button><button class="btn ' + (reif ? '' : 'pri') + '" data-a="weiter">Nächste Karte</button></div>' : ''}${weiterKnopf(reif || !k)}</div>`, farbe, neu);
+    <div class="unten">${k ? '<div class="zwei"><button class="btn" data-a="skip">Überspringen</button><button class="btn ' + (reif ? '' : 'pri') + '" data-a="weiter">Nächste Karte</button></div>' : ''}${weiterKnopf(reif || !k)}${steigt() && k ? `<p class="mute" style="text-align:center">${rest > 1 ? `Noch ${rest} Karten` : 'Letzte Karte'} bis „${esc(schrittName(G.pfad[G.i + 1]))}“</p>` : ''}</div>`, farbe, neu);
 }
 
 /* ---------- Galerie ---------- */
@@ -233,19 +237,13 @@ const A = {
   },
   abend() { spielStart(true); },
   karten() { spielStart(false); },
-  weiter() { G.dran = andere(G.dran); G.n++; ziehen(); spiel(); },
+  weiter() {
+    if (steigt() && G.n >= PRO_STUFE()) { A.hoch(); return toast(`Jetzt: ${schrittName(G.pfad[G.i])}`); }
+    G.dran = andere(G.dran); G.n++; ziehen(); spiel();
+  },
   skip() { ziehen(); spiel(); },
   runter() { schritt(G.i - 1); },
-  bereit() {
-    G.ok = {};
-    A.bereitSeite();
-  },
-  bereitSeite(neu = true) {
-    zeige(`${kopf('', 'bleiben', 'Noch bleiben')}<div class="unten" style="margin-block:auto"><h1>Weiter zu „${esc(schrittName(G.pfad[G.i + 1]))}“?</h1><p class="mute">Es geht erst weiter, wenn ihr beide getippt habt.</p>
-      ${['f', 'm'].map(g => `<button class="btn ${G.ok[g] ? 'pri' : ''}" data-a="jaVon" data-v="${g}" aria-pressed="${!!G.ok[g]}">${esc(S.p[g])}${G.ok[g] ? ' ist bereit' : ': bin bereit'}</button>`).join('')}</div>`, G.abend ? 'f-abend' : 'f-karten', neu);
-  },
-  jaVon(v) { G.ok[v] = !G.ok[v]; if (G.ok.f && G.ok.m) schritt(G.i + 1); else A.bereitSeite(false); },
-  bleiben() { G.pfad[G.i].gal ? A.galerie() : spiel(); },
+  hoch() { if (!G.pfad[G.i].gal) G.dran = andere(G.dran); schritt(G.i + 1); },
   fertig() {
     const galerie = !G.abend;
     zeige(`<div class="unten" style="margin-block:auto"><h1>${G.abend ? 'Schön war’s.' : 'Ihr seid am Ende der Linie.'}</h1><p class="mute">${G.abend ? 'Licht aus, Handy weg.' : 'Weiter geht es, wohin ihr wollt.'}</p>

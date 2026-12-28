@@ -1,5 +1,5 @@
 /* Offline-Betrieb. Nach jeder Änderung an der App die Zahl erhöhen. */
-const PRE = 'london-', SHELL = PRE + 'shell-2';
+const PRE = 'london-', SHELL = PRE + 'shell-3';
 const FILES = ['./', 'app.js', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
