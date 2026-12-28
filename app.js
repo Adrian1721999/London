@@ -133,7 +133,7 @@ function schritt(i) {
   if (G.pfad[i].gal) { B = null; naechstes(); A.galerie(); } else { ziehen(); spiel(); }
 }
 // Nach so vielen Karten geht es von selbst eine Stufe höher (nicht in die Galerie, das tippt ihr an)
-const PRO_STUFE = () => D.kartenProStufe || 6;
+const PRO_STUFE = () => G.max;
 const steigt = () => !!G.pfad[G.i + 1]?.st && !G.pfad[G.i].gal;
 function weiterKnopf(pri) {
   const n = G.pfad[G.i + 1];
@@ -237,7 +237,15 @@ const A = {
     S.p = { f, m }; sichern(); A.start();
   },
   abend() { spielStart(true); },
-  karten() { spielStart(false); },
+  karten(neu = true) {
+    const n = S.proStufe || D.kartenProStufe || 6, z = [...new Set([3, 4, 5, 6, 8, 10, 12, 15, n])].sort((x, y) => x - y), st = pfad(false).length;
+    zeige(`${kopf()}<div class="titel">${icon('karten')}<h1>${esc(D.titel.karten.name)}</h1></div>
+      <section class="karte"><h2>Wie viele Karten pro Stufe?</h2><div class="anzahl">${z.map(x => chip('anzahl', x, x === n, x)).join('')}</div>
+      <p class="mute">${st} Stufen, zusammen ${st * n} Karten. Früher weitergehen könnt ihr jederzeit.</p></section>
+      <div class="unten"><button class="btn pri" data-a="kartenLos">Los geht’s</button></div>`, 'f-karten', neu !== false);
+  },
+  anzahl(v) { S.proStufe = Number(v); sichern(); A.karten(false); },
+  kartenLos() { spielStart(false, S.proStufe); },
   weiter() {
     if (steigt() && G.n >= PRO_STUFE()) { A.hochJa(); return toast(`Jetzt: ${schrittName(G.pfad[G.i])}`); }
     G.dran = andere(G.dran); G.n++; ziehen(); spiel();
@@ -325,7 +333,7 @@ const A = {
   },
   loeschen() { localStorage.removeItem(PRE + 'inhalt'); localStorage.removeItem(PRE + 'stand'); D = null; S = structuredClone(LEER); A.start(); },
 };
-function spielStart(abend) { G = { abend, pfad: pfad(abend), i: 0, dran: zufall(['f', 'm']), weg: new Set(), k: null, n: 1 }; wachhalten(); schritt(0); }
+function spielStart(abend, max) { G = { abend, max: max || D.kartenProStufe || 6, pfad: pfad(abend), i: 0, dran: zufall(['f', 'm']), weg: new Set(), k: null, n: 1 }; wachhalten(); schritt(0); }
 
 main.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
