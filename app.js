@@ -82,7 +82,7 @@ function pruefe(d) {
   if (d?.format !== 'london-inhalte') return 'Das ist keine Inhaltsdatei für London.';
   if (!d.titel || !['abend', 'karten', 'galerie', 'wuerfel'].every(k => str(d.titel[k]?.name) && str(d.titel[k]?.info))) return 'In der Datei fehlen die Titel.';
   if (!arr(d.themen, t => str(t.id) && str(t.name))) return 'In der Datei stimmt etwas bei „themen“ nicht.';
-  if (!arr(d.stufen, s => Number.isInteger(s.id) && str(s.name))) return 'In der Datei stimmt etwas bei „stufen“ nicht.';
+  if (!arr(d.stufen, s => Number.isInteger(s.id) && str(s.name) && (s.hinweis === undefined || str(s.hinweis)))) return 'In der Datei stimmt etwas bei „stufen“ nicht.';
   const ids = d.stufen.map(s => s.id), bek = d.themen.map(t => t.id);
   const kennt = x => th(x) && (x.th || []).every(t => t.includes('{b}') ? ['f', 'm'].every(g => bek.includes(t.replace('{b}', g))) : bek.includes(t));
   const falsch = Array.isArray(d.karten) ? d.karten.findIndex(k => !(str(k.t) && ids.includes(k.s) && kennt(k) && [undefined, 'f', 'm'].includes(k.wer))) : 0;
@@ -145,6 +145,7 @@ function spiel(neu = true) {
   zeige(`${kopf(G.i > 0 ? '<button class="leise" data-a="runter">Einen Schritt zurück</button>' : '', 'start', 'Aufhören')}${linie()}
     ${steigt() && k ? `<div class="balken"><p><span>Karte ${nr} von ${max}</span><span>dann „${esc(schrittName(G.pfad[G.i + 1]))}“</span></p><div><i style="--von:${(nr - 1) / max};--bis:${nr / max}"></i></div></div>` : ''}
     <div class="titel">${icon(G.abend ? 'abend' : 'karten')}<div><h1>${esc(stufe(x.st).name)}</h1><p class="mute">${esc(stufe(x.st).info)}</p></div></div>
+    ${stufe(x.st).hinweis ? `<p class="ansage">${esc(stufe(x.st).hinweis)}</p>` : ''}
     ${k ? `<section class="karte"><p class="dran">${esc(S.p[G.dran])} ist dran</p><p class="text">${text(k.t, G.dran)}</p>
       ${v ? '<p class="hinweis">Vielleicht-Thema: fragt euch kurz, ob es heute passt.</p>' : ''}${uhrHtml(k.sek)}</section>`
       : '<section class="karte"><p class="text">Hier passt gerade keine Karte zu euren Wünschen.</p></section>'}
